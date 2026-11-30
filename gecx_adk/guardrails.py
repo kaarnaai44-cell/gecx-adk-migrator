@@ -114,6 +114,8 @@ class Guards:
                 actions = rule.get("action", {})
                 if len(actions) != 1 or next(iter(actions)) not in ("respondImmediately","generativeAnswer","transferAgent"):
                     raise ValueError(f"{name}: expected an explicit supported trigger action")
+                if "generativeAnswer" in actions and not actions["generativeAnswer"].get("prompt"):
+                    raise ValueError(f"{name}: add a generativeAnswer prompt before starting the application")
                 if "respondImmediately" in actions and not any(isinstance(r.get("text"), str) and r["text"] and not r.get("disabled")
                         for r in actions["respondImmediately"].get("responses", [])):
                     raise ValueError(f"{name}: missing enabled exact response")

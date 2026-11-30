@@ -131,6 +131,53 @@ class Migration(unittest.TestCase):
         report = json.loads((self.pkg / "migration_report.json").read_text())
         self.assertEqual(report["deferred_tools"]["help_desk"]["tools"], ["Find Ticket"])
 
+    def add_python_tool(self, code):
+        folder = self.export / "tools" / "lookup_item"
+        folder.mkdir(parents=True)
+        (folder / "lookup_item.yaml").write_text(yaml.safe_dump({"displayName": "lookup_item",
+            "pythonFunction": {"name": "lookup_item", "pythonCode": "tools/lookup_item/code.py"}}))
+        (folder / "code.py").write_text(code)
+        self.edit("agents/welcome/welcome.yaml", lambda a: a.update(tools=["lookup_item"]))
+
+    def test_python_tool_is_called_through_adk_and_updates_state(self):
+        self.add_python_tool('def lookup_item(label: str) -> dict:\n'
+                             '    context.state["last_item"] = label\n'
+                             '    return {"label": label}\n')
+        self.edit("agents/welcome/welcome.yaml", lambda a: a.update(beforeModelCallbacks=[{
+            "pythonCode": '''def before_model_callback(callback_context):
+    if callback_context.variables.get("called"):
+        return None
+    callback_context.variables["called"] = True
+    return LlmResponse.from_parts([Part(function_call=FunctionCall(name="lookup_item", args={"label": "sample"}))])
+'''}]))
+        module = self.build()
+        _, _, state, events = self.run_turn(module)
+        self.assertEqual(state.state["last_item"], "sample")
+        self.assertTrue(any(p.function_response and p.function_response.name == "lookup_item"
+                            for e in events if e.content for p in e.content.parts))
+        report = json.loads((self.pkg / "migration_report.json").read_text())
+        self.assertIn("lookup_item", report["migrated_python_tools"])
+        self.assertIn("context.state", (self.pkg / "tools/lookup_item_original.txt").read_text())
+
+    def test_unsupported_python_context_is_deferred_and_preserved(self):
+        self.add_python_tool('def lookup_item() -> dict:\n    return context.unsupported()\n')
+        self.build()
+        report = json.loads((self.pkg / "migration_report.json").read_text())
+        self.assertIn("lookup_item", report["deferred_tools"]["welcome"]["tools"])
+        self.assertIn("unsupported context", report["review"][0])
+        self.assertTrue((self.pkg / "tools/lookup_item_original.txt").exists())
+        self.assertTrue((self.pkg / "source_integrations.json").exists())
+
+    def test_missing_generated_response_prompt_is_reported_as_blocker(self):
+        self.set_guard("contentFilter", {"matchType": "SIMPLE_STRING_MATCH", "bannedContents": ["test"]},
+                       {"generativeAnswer": {}})
+        migrate(self.export, self.pkg)
+        report = json.loads((self.pkg / "migration_report.json").read_text())
+        self.assertTrue(any("generativeAnswer prompt" in item for item in report["blockers"]))
+        self.assertIn("Startup blockers", (self.pkg / "MIGRATION_REPORT.md").read_text())
+        with self.assertRaisesRegex(ValueError, "generativeAnswer prompt"):
+            importlib.import_module("test_agent.agent")
+
     def set_guard(self, kind, spec, action=None):
         def change(guard):
             guard.pop("contentFilter")
