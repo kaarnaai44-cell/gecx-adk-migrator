@@ -1,0 +1,16 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "gecx-adk-migrator"
+version = "0.1.0"
+description = "Convert a CX Agent Studio export into an editable Python ADK application"
+requires-python = ">=3.11"
+dependencies = ["PyYAML>=6,<7"]
+[project.optional-dependencies]
+adk = ["google-adk==2.14.1", "Jinja2>=3.1.6,<4", "cel-python>=0.4,<0.6"]
+[project.scripts]
+gecx-migrate = "gecx_migrator.convert:main"
+[tool.setuptools]
+packages = ["gecx_migrator", "gecx_adk"]

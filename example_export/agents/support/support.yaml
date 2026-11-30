@@ -1,0 +1,4 @@
+displayName: Help Desk
+description: Handles help requests.
+instruction: agents/support/instruction.txt
+childAgents: [Delivery]

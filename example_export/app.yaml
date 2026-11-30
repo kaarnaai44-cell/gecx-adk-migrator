@@ -1,0 +1,11 @@
+displayName: Demo
+rootAgent: Welcome
+globalInstruction: global_instruction.txt
+modelSettings:
+  model: gemini-2.5-flash
+variableDeclarations:
+  - name: locale
+    default: en
+  - name: help_requested
+    default: false
+guardrails: [Private terms]

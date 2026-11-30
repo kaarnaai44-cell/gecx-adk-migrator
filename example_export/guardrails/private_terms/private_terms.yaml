@@ -1,0 +1,10 @@
+displayName: Private terms
+enabled: true
+contentFilter:
+  matchType: WORD_BOUNDARY_STRING_MATCH
+  bannedContentsInUserInput: [sealed-test-term]
+  bannedContentsInAgentResponse: [draft-test-term]
+action:
+  respondImmediately:
+    responses:
+      - text: I can help with another service question.

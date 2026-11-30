@@ -1,0 +1,42 @@
+# Python environments and generated build files
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+/build/
+/dist/
+
+# Local test and evaluation artifacts
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+.coverage.*
+htmlcov/
+.adk/
+*.log
+
+# Local credentials and environment configuration
+.env
+.env.*
+!.env.example
+credentials.json
+application_default_credentials.json
+*service-account*.json
+*service_account*.json
+*.pem
+*.key
+
+# Keep real exports and generated applications outside version control.
+# The synthetic example_export directory is intentionally included.
+/exports/
+/private_exports/
+/agents/
+/output/
+*.zip
+
+# Editor and operating-system files
+.idea/
+.vscode/
+.DS_Store

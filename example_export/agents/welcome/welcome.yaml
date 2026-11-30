@@ -1,0 +1,12 @@
+displayName: Welcome
+description: Welcomes users and routes help requests.
+instruction: agents/welcome/instruction.txt
+childAgents: [Help Desk]
+beforeAgentCallbacks:
+  - pythonCode: agents/welcome/before_agent_callbacks/start.py
+transferRules:
+  - childAgent: Help Desk
+    direction: PARENT_TO_CHILD
+    deterministicTransfer:
+      expressionCondition:
+        expression: help_requested == true
